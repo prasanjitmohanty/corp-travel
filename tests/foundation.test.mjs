@@ -28,6 +28,9 @@ test("local foundation exposes Postgres, Redis, and Redpanda services", () => {
   const redpandaCommand = config.services.redpanda.command.join(" ");
   assert.match(redpandaCommand, /OUTSIDE:\/\/0\.0\.0\.0:19092/);
   assert.match(redpandaCommand, /OUTSIDE:\/\/localhost:19092/);
+  const redpandaPorts = config.services.redpanda.ports.map((port) => port.published);
+  assert.ok(redpandaPorts.includes("19092"));
+  assert.ok(!redpandaPorts.includes("9092"));
 });
 
 test("workspace tasks are available through Turborepo", () => {

@@ -1,0 +1,39 @@
+.main {
+  width: min(100% - 3rem, 56rem);
+  margin: auto;
+  padding: 5rem 0;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.main h1 {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+
+.main p {
+  max-width: 42rem;
+  line-height: 1.7;
+}
+
+.eyebrow {
+  color: #2563eb;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  list-style: none;
+}
+
+.apps li {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border: 1px solid #dbe3ee;
+  border-radius: 1rem;
+}

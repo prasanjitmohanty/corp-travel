@@ -1,24 +1,70 @@
-# Compiled class file
+# Rust
+target/
+**/*.rs.bk
+
+# JavaScript / TypeScript
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Next.js
+.next/
+out/
+.vercel/
+next-env.d.ts
+
+# React Native / Expo
+.expo/
+.expo-shared/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# Android
+.gradle/
+build/
+local.properties
 *.class
+*.hprof
+.cxx/
+.kotlin/
+*.apk
+*.aab
+*.keystore
+*.jks
+!debug.keystore
 
-# Log file
+# iOS
+Pods/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.dSYM/
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+
+# Local configuration and logs
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
 *.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
-*.jar
-*.war
-*.nar
-*.ear
-*.zip
-*.tar.gz
-*.rar
-
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
