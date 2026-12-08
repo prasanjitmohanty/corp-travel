@@ -38,10 +38,11 @@ services:
       - --memory=512M
       - --reserve-memory=0M
       - --overprovisioned
-      - --kafka-addr=0.0.0.0:9092
-      - --advertise-kafka-addr=redpanda:9092
+      - --kafka-addr=INTERNAL://0.0.0.0:9092,OUTSIDE://0.0.0.0:19092
+      - --advertise-kafka-addr=INTERNAL://redpanda:9092,OUTSIDE://localhost:19092
     ports:
       - "${REDPANDA_KAFKA_PORT:-9092}:9092"
+      - "${REDPANDA_EXTERNAL_KAFKA_PORT:-19092}:19092"
       - "${REDPANDA_ADMIN_PORT:-9644}:9644"
     healthcheck:
       test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]

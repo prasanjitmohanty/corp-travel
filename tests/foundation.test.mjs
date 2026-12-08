@@ -24,6 +24,10 @@ test("local foundation exposes Postgres, Redis, and Redpanda services", () => {
   assert.equal(consoleEnvironment.CONFIG_FILEPATH, undefined);
   assert.equal(consoleEnvironment.KAFKA_BROKERS, "redpanda:9092");
   assert.ok(config.services["redpanda-console"].healthcheck);
+
+  const redpandaCommand = config.services.redpanda.command.join(" ");
+  assert.match(redpandaCommand, /OUTSIDE:\/\/0\.0\.0\.0:19092/);
+  assert.match(redpandaCommand, /OUTSIDE:\/\/localhost:19092/);
 });
 
 test("workspace tasks are available through Turborepo", () => {
@@ -33,6 +37,8 @@ test("workspace tasks are available through Turborepo", () => {
 
   const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
   assert.match(packageJson.packageManager, /^npm@\d+\.\d+\.\d+$/);
+  assert.equal(packageJson.scripts["turbo:test"], undefined);
+  assert.match(packageJson.scripts["turbo:check"], /turbo run/);
 
   execFileSync("npm", ["run", "turbo:typecheck", "--", "--dry=json"], {
     encoding: "utf8",
