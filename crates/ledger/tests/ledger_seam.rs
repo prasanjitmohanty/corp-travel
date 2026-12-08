@@ -138,13 +138,84 @@ async fn balanced_journal_posts_is_immutable_and_idempotent() {
         .execute(&mut *tx)
         .await;
     assert!(mutate_journal.is_err());
+    tx.rollback().await.unwrap();
 
+    // DELETE on posted journal and ledger entries must also be rejected
+    let mut tx = begin_scoped_tx(
+        &pool,
+        RlsContext {
+            tenant_id,
+            entity_id: Some(entity_id),
+        },
+    )
+    .await
+    .unwrap();
+    let delete_journal = sqlx::query("DELETE FROM journals WHERE id = $1")
+        .bind(first.journal.id.as_uuid())
+        .execute(&mut *tx)
+        .await;
+    assert!(delete_journal.is_err());
+    tx.rollback().await.unwrap();
+
+    let mut tx = begin_scoped_tx(
+        &pool,
+        RlsContext {
+            tenant_id,
+            entity_id: Some(entity_id),
+        },
+    )
+    .await
+    .unwrap();
     let mutate_entry =
         sqlx::query("UPDATE ledger_entries SET functional_amount = 0 WHERE journal_id = $1")
             .bind(first.journal.id.as_uuid())
             .execute(&mut *tx)
             .await;
     assert!(mutate_entry.is_err());
+    tx.rollback().await.unwrap();
+
+    let mut tx = begin_scoped_tx(
+        &pool,
+        RlsContext {
+            tenant_id,
+            entity_id: Some(entity_id),
+        },
+    )
+    .await
+    .unwrap();
+    let delete_entry = sqlx::query("DELETE FROM ledger_entries WHERE journal_id = $1")
+        .bind(first.journal.id.as_uuid())
+        .execute(&mut *tx)
+        .await;
+    assert!(delete_entry.is_err());
+    tx.rollback().await.unwrap();
+
+    // Verify Postgres trigger rejects posting an unbalanced draft journal directly
+    let mut tx = begin_scoped_tx(
+        &pool,
+        RlsContext {
+            tenant_id,
+            entity_id: Some(entity_id),
+        },
+    )
+    .await
+    .unwrap();
+    let draft_id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO journals (id, tenant_id, entity_id, functional_currency, source_type, source_id, status) VALUES ($1, $2, $3, 'USD', 'manual_draft', $4, 'draft')",
+    )
+    .bind(draft_id)
+    .bind(tenant_id.as_uuid())
+    .bind(entity_id.as_uuid())
+    .bind(Uuid::now_v7())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let post_unbalanced_db = sqlx::query("UPDATE journals SET status = 'posted' WHERE id = $1")
+        .bind(draft_id)
+        .execute(&mut *tx)
+        .await;
+    assert!(post_unbalanced_db.is_err());
     tx.rollback().await.unwrap();
 }
 

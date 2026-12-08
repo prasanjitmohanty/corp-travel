@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use utoipa::{OpenApi, ToSchema};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
@@ -55,27 +55,4 @@ pub struct DevTokenResponse {
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
 pub struct ErrorResponse {
     pub error: String,
-}
-
-#[derive(OpenApi)]
-#[openapi(
-    info(
-        title = "Corp Travel API",
-        version = "0.1.0",
-        description = "Phase 1 foundation contract for tenancy, identity, RBAC, and principal resolution."
-    ),
-    components(schemas(
-        HealthResponse,
-        RoleSummary,
-        DelegationSummary,
-        PrincipalResponse,
-        DevTokenRequest,
-        DevTokenResponse,
-        ErrorResponse
-    ))
-)]
-pub struct Phase1ApiDoc;
-
-pub fn openapi_json() -> utoipa::openapi::OpenApi {
-    Phase1ApiDoc::openapi()
 }

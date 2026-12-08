@@ -15,19 +15,25 @@ pub struct ApiConfig {
 }
 
 impl ApiConfig {
-    pub fn from_env() -> Self {
+    pub fn from_env() -> Result<Self, String> {
         let app_env = env::var("APP_ENV").unwrap_or_else(|_| "development".to_owned());
-        let enable_dev_auth = app_env != "production"
+        let is_production = app_env == "production";
+        let enable_dev_auth = !is_production
             && env::var("ENABLE_DEV_AUTH")
                 .map(|v| v != "false" && v != "0")
                 .unwrap_or(true);
-        let jwt_secret = env::var("DEV_JWT_SECRET")
-            .unwrap_or_else(|_| "corp-travel-local-dev-secret".to_owned());
+        let jwt_secret = match env::var("JWT_SECRET").or_else(|_| env::var("DEV_JWT_SECRET")) {
+            Ok(secret) if !secret.trim().is_empty() => secret,
+            _ if is_production => {
+                return Err("JWT_SECRET must be configured in production".to_owned());
+            }
+            _ => "corp-travel-local-dev-secret".to_owned(),
+        };
 
-        Self {
+        Ok(Self {
             jwt_secret,
             enable_dev_auth,
-        }
+        })
     }
 
     pub fn dev_for_tests() -> Self {

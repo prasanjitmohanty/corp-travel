@@ -163,12 +163,28 @@ async fn audit_events_are_append_only_and_redact_person_pii() {
     let after = event.after_state.unwrap();
     assert!(after.get("external_subject").is_none());
 
-    // Direct mutation must be rejected by trigger / privileges
+    // Direct mutation (UPDATE or DELETE) must be rejected by trigger / privileges
     let update_res = sqlx::query("UPDATE audit_events SET action = 'tampered' WHERE id = $1")
         .bind(event.id.as_uuid())
         .execute(&mut *tx)
         .await;
     assert!(update_res.is_err());
+    tx.rollback().await.unwrap();
+
+    let mut tx = begin_scoped_tx(
+        &pool,
+        RlsContext {
+            tenant_id,
+            entity_id: Some(entity_id),
+        },
+    )
+    .await
+    .unwrap();
+    let delete_res = sqlx::query("DELETE FROM audit_events WHERE id = $1")
+        .bind(event.id.as_uuid())
+        .execute(&mut *tx)
+        .await;
+    assert!(delete_res.is_err());
 
     tx.rollback().await.unwrap();
 

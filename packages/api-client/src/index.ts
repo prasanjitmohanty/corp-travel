@@ -50,33 +50,29 @@ export interface ErrorResponse {
 export class CorpTravelApiClient {
   constructor(private readonly baseUrl: string) {}
 
-  async health(): Promise<HealthResponse> {
-    const res = await fetch(`${this.baseUrl}/health`);
+  private async request<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(`${this.baseUrl}${path}`, init);
     if (!res.ok) {
-      throw new Error(`Health check failed with status ${res.status}`);
+      throw new Error(`Request to ${path} failed with status ${res.status}`);
     }
-    return (await res.json()) as HealthResponse;
+    return (await res.json()) as T;
   }
 
-  async issueDevToken(req: DevTokenRequest): Promise<DevTokenResponse> {
-    const res = await fetch(`${this.baseUrl}/v1/dev/tokens`, {
+  health(): Promise<HealthResponse> {
+    return this.request<HealthResponse>("/health");
+  }
+
+  issueDevToken(req: DevTokenRequest): Promise<DevTokenResponse> {
+    return this.request<DevTokenResponse>("/v1/dev/tokens", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(req),
     });
-    if (!res.ok) {
-      throw new Error(`Dev token issuance failed with status ${res.status}`);
-    }
-    return (await res.json()) as DevTokenResponse;
   }
 
-  async getPrincipal(accessToken: string): Promise<PrincipalResponse> {
-    const res = await fetch(`${this.baseUrl}/v1/principal`, {
+  getPrincipal(accessToken: string): Promise<PrincipalResponse> {
+    return this.request<PrincipalResponse>("/v1/principal", {
       headers: { authorization: `Bearer ${accessToken}` },
     });
-    if (!res.ok) {
-      throw new Error(`Principal lookup failed with status ${res.status}`);
-    }
-    return (await res.json()) as PrincipalResponse;
   }
 }

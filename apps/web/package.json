@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@corp-travel/api-client": "0.1.0",
     "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"

@@ -8,7 +8,7 @@ use corp_travel_api_contract::{
     DelegationSummary, DevTokenRequest, DevTokenResponse, ErrorResponse, PrincipalResponse,
     RoleSummary,
 };
-use corp_travel_authz::evaluate_effective_permissions;
+use corp_travel_authz::{evaluate_effective_permissions, role_assignment_applies};
 use corp_travel_domain::{EntityId, MembershipId, TenantId};
 use corp_travel_persistence::{PersistenceError, RlsContext, load_principal_context};
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
@@ -46,6 +46,31 @@ pub async fn issue_dev_token(
             }),
         ));
     }
+
+    // Verify the requested seeded identity exists in the scoped Tenant/Entity context.
+    load_principal_context(
+        &state.pool,
+        RlsContext {
+            tenant_id: TenantId::from_uuid(req.tenant_id),
+            entity_id: req.entity_id.map(EntityId::from_uuid),
+        },
+        MembershipId::from_uuid(req.membership_id),
+    )
+    .await
+    .map_err(|err| match err {
+        PersistenceError::NotFound => (
+            StatusCode::NOT_FOUND,
+            Json(ErrorResponse {
+                error: "seeded identity not found in context".to_owned(),
+            }),
+        ),
+        other => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(ErrorResponse {
+                error: other.to_string(),
+            }),
+        ),
+    })?;
 
     let exp = (Utc::now() + Duration::hours(1)).timestamp() as usize;
     let claims = DevTokenClaims {
@@ -163,7 +188,7 @@ pub async fn get_principal(
     let roles = record
         .role_assignments
         .into_iter()
-        .filter(|ra| ra.lifecycle_status.is_active())
+        .filter(|ra| role_assignment_applies(ra, record.membership.id, tenant_id, entity_id))
         .map(|ra| RoleSummary {
             role_id: ra.role_id.as_uuid(),
             scope: ra.role_scope.as_str().to_owned(),

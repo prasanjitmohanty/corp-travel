@@ -27,7 +27,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
                 .connect(&database_url)
                 .await?;
             tracing::info!("Connected to PostgreSQL");
-            app_with_state(pool, ApiConfig::from_env())
+            let config = ApiConfig::from_env()?;
+            app_with_state(pool, config)
         }
         _ => {
             tracing::warn!("DATABASE_URL not set; starting API without database routes");

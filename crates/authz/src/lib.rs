@@ -78,8 +78,8 @@ pub fn evaluate_effective_permissions(
     if !membership.lifecycle_status.is_active() {
         return Err(AuthzError::InactiveMembership);
     }
-    if let (Some(member_entity), Some(target_entity)) = (membership.entity_id, target_entity_id)
-        && member_entity != target_entity
+    if let (Some(membership_entity), Some(target_entity)) = (membership.entity_id, target_entity_id)
+        && membership_entity != target_entity
     {
         return Err(AuthzError::EntityContextMismatch);
     }
@@ -87,26 +87,39 @@ pub fn evaluate_effective_permissions(
     let mut effective = BTreeSet::new();
 
     for assignment in assignments {
-        if !assignment.lifecycle_status.is_active() {
-            continue;
-        }
-        if assignment.membership_id != membership.id || assignment.tenant_id != target_tenant_id {
-            continue;
-        }
-
-        let scope_matches = match assignment.role_scope {
-            RoleScope::Tenant => assignment.entity_id.is_none(),
-            RoleScope::Entity => {
-                assignment.entity_id.is_some() && assignment.entity_id == target_entity_id
-            }
-        };
-
-        if scope_matches {
+        if role_assignment_applies(
+            assignment,
+            membership.id,
+            target_tenant_id,
+            target_entity_id,
+        ) {
             effective.extend(permissions_for_role(&assignment.role_name));
         }
     }
 
     Ok(effective)
+}
+
+/// Returns true if a Role Assignment is active and applies to the given Membership, Tenant, and Entity context.
+pub fn role_assignment_applies(
+    assignment: &RoleAssignment,
+    membership_id: corp_travel_domain::MembershipId,
+    target_tenant_id: TenantId,
+    target_entity_id: Option<EntityId>,
+) -> bool {
+    if !assignment.lifecycle_status.is_active() {
+        return false;
+    }
+    if assignment.membership_id != membership_id || assignment.tenant_id != target_tenant_id {
+        return false;
+    }
+
+    match assignment.role_scope {
+        RoleScope::Tenant => assignment.entity_id.is_none(),
+        RoleScope::Entity => {
+            assignment.entity_id.is_some() && assignment.entity_id == target_entity_id
+        }
+    }
 }
 
 /// Verifies that `delegate_membership` may act on behalf of `principal_membership` under
