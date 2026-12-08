@@ -25,11 +25,19 @@ test("local foundation exposes Postgres, Redis, and Redpanda services", () => {
   assert.equal(consoleEnvironment.KAFKA_BROKERS, "redpanda:9092");
   assert.ok(config.services["redpanda-console"].healthcheck);
 
+  for (const service of Object.values(config.services)) {
+    for (const port of service.ports ?? []) {
+      assert.equal(port.host_ip, "127.0.0.1");
+    }
+  }
+
+  const externalKafkaPort =
+    process.env.REDPANDA_EXTERNAL_KAFKA_PORT ?? "19092";
   const redpandaCommand = config.services.redpanda.command.join(" ");
-  assert.match(redpandaCommand, /OUTSIDE:\/\/0\.0\.0\.0:19092/);
-  assert.match(redpandaCommand, /OUTSIDE:\/\/localhost:19092/);
+  assert.ok(redpandaCommand.includes("OUTSIDE://0.0.0.0:19092"));
+  assert.ok(redpandaCommand.includes(`OUTSIDE://localhost:${externalKafkaPort}`));
   const redpandaPorts = config.services.redpanda.ports.map((port) => port.published);
-  assert.ok(redpandaPorts.includes("19092"));
+  assert.ok(redpandaPorts.includes(externalKafkaPort));
   assert.ok(!redpandaPorts.includes("9092"));
 });
 
