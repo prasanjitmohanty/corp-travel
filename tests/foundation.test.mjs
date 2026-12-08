@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import test from "node:test";
 
 test("local foundation exposes Postgres, Redis, and Redpanda services", () => {
@@ -13,10 +14,27 @@ test("local foundation exposes Postgres, Redis, and Redpanda services", () => {
     services.sort(),
     ["postgres", "redpanda", "redpanda-console", "redis"].sort(),
   );
+
+  const config = JSON.parse(execFileSync(
+    "docker",
+    ["compose", "config", "--format", "json"],
+    { encoding: "utf8" },
+  ));
+  const consoleEnvironment = config.services["redpanda-console"].environment;
+  assert.equal(consoleEnvironment.CONFIG_FILEPATH, undefined);
+  assert.equal(consoleEnvironment.KAFKA_BROKERS, "redpanda:9092");
+  assert.ok(config.services["redpanda-console"].healthcheck);
 });
 
 test("workspace tasks are available through Turborepo", () => {
   execFileSync("npm", ["exec", "--", "turbo", "--version"], {
+    encoding: "utf8",
+  });
+
+  const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
+  assert.match(packageJson.packageManager, /^npm@\d+\.\d+\.\d+$/);
+
+  execFileSync("npm", ["run", "turbo:typecheck", "--", "--dry=json"], {
     encoding: "utf8",
   });
 });

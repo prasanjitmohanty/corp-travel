@@ -52,10 +52,14 @@ services:
   redpanda-console:
     image: redpandadata/console:v3.1.0
     environment:
-      CONFIG_FILEPATH: /tmp/config.yml
       KAFKA_BROKERS: redpanda:9092
     ports:
       - "${REDPANDA_CONSOLE_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/admin/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     depends_on:
       redpanda:
         condition: service_healthy
