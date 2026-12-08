@@ -1,0 +1,11 @@
+{
+  "name": "@corp-travel/rust-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "cd ../.. && cargo build --release --workspace",
+    "lint": "cd ../.. && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings",
+    "typecheck": "cd ../.. && cargo check --workspace",
+    "test": "cd ../.. && cargo test --workspace"
+  }
+}

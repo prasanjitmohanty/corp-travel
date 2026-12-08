@@ -58,7 +58,7 @@ Run Turborepo-coordinated workspace tasks:
 npm run turbo:build
 npm run turbo:lint
 npm run turbo:typecheck
-npm run turbo:test
+npm run turbo:check
 ```
 
 Run the API and web application together:

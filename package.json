@@ -7,6 +7,7 @@
     "apps/web",
     "apps/mobile",
     "packages/api-client",
+    "packages/rust-workspace",
     "packages/ui-tokens"
   ],
   "engines": {
@@ -18,7 +19,7 @@
     "turbo:build": "turbo run build",
     "turbo:lint": "turbo run lint",
     "turbo:typecheck": "turbo run typecheck",
-    "turbo:check": "turbo run lint typecheck build && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+    "turbo:check": "turbo run lint typecheck test build",
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "cargo run -p corp-travel-api",
     "dev:web": "npm run dev --workspace=@corp-travel/web",

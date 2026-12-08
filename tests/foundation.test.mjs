@@ -39,6 +39,8 @@ test("workspace tasks are available through Turborepo", () => {
   assert.match(packageJson.packageManager, /^npm@\d+\.\d+\.\d+$/);
   assert.equal(packageJson.scripts["turbo:test"], undefined);
   assert.match(packageJson.scripts["turbo:check"], /turbo run/);
+  assert.ok(packageJson.workspaces.includes("packages/rust-workspace"));
+  assert.doesNotMatch(fs.readFileSync("README.md", "utf8"), /npm run turbo:test/);
 
   execFileSync("npm", ["run", "turbo:typecheck", "--", "--dry=json"], {
     encoding: "utf8",
