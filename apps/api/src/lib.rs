@@ -1,21 +1,65 @@
-use axum::{Json, Router, routing::get};
-use serde::Serialize;
+pub mod routes;
 
-#[derive(Serialize)]
-struct Health {
-    status: &'static str,
-    service: &'static str,
+use std::env;
+
+use axum::{
+    Router,
+    routing::{get, post},
+};
+use sqlx::PgPool;
+
+#[derive(Debug, Clone)]
+pub struct ApiConfig {
+    pub jwt_secret: String,
+    pub enable_dev_auth: bool,
 }
 
+impl ApiConfig {
+    pub fn from_env() -> Self {
+        let app_env = env::var("APP_ENV").unwrap_or_else(|_| "development".to_owned());
+        let enable_dev_auth = app_env != "production"
+            && env::var("ENABLE_DEV_AUTH")
+                .map(|v| v != "false" && v != "0")
+                .unwrap_or(true);
+        let jwt_secret = env::var("DEV_JWT_SECRET")
+            .unwrap_or_else(|_| "corp-travel-local-dev-secret".to_owned());
+
+        Self {
+            jwt_secret,
+            enable_dev_auth,
+        }
+    }
+
+    pub fn dev_for_tests() -> Self {
+        Self {
+            jwt_secret: "corp-travel-test-secret".to_owned(),
+            enable_dev_auth: true,
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct AppState {
+    pub pool: PgPool,
+    pub config: ApiConfig,
+}
+
+/// Stateless starter router (used when no database pool is attached).
 pub fn app() -> Router {
-    Router::new().route("/health", get(health))
+    Router::new()
+        .route("/health", get(routes::health::health))
+        .route("/openapi.json", get(routes::openapi::openapi_json))
 }
 
-async fn health() -> Json<Health> {
-    Json(Health {
-        status: "ok",
-        service: "corp-travel-api",
-    })
+/// Full Phase 1 router backed by PostgreSQL with RLS-scoped principal resolution.
+pub fn app_with_state(pool: PgPool, config: ApiConfig) -> Router {
+    let state = AppState { pool, config };
+    Router::new()
+        .route("/health", get(routes::health::health))
+        .route("/openapi.json", get(routes::openapi::openapi_json))
+        .route("/v1/principal", get(routes::principal::get_principal))
+        .route("/v1/dev/tokens", post(routes::principal::issue_dev_token))
+        .with_state(state)
 }
 
 #[cfg(test)]

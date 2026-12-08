@@ -1,4 +1,7 @@
 use std::{env, error::Error, net::SocketAddr};
+
+use corp_travel_api::{ApiConfig, app, app_with_state};
+use sqlx::postgres::PgPoolOptions;
 use tokio::{net::TcpListener, signal};
 use tracing_subscriber::EnvFilter;
 
@@ -16,10 +19,26 @@ async fn main() -> Result<(), Box<dyn Error>> {
         Err(env::VarError::NotPresent) => "127.0.0.1:8080".parse()?,
         Err(error) => return Err(error.into()),
     };
+
+    let router = match env::var("DATABASE_URL") {
+        Ok(database_url) if !database_url.trim().is_empty() => {
+            let pool = PgPoolOptions::new()
+                .max_connections(10)
+                .connect(&database_url)
+                .await?;
+            tracing::info!("Connected to PostgreSQL");
+            app_with_state(pool, ApiConfig::from_env())
+        }
+        _ => {
+            tracing::warn!("DATABASE_URL not set; starting API without database routes");
+            app()
+        }
+    };
+
     let listener = TcpListener::bind(address).await?;
     tracing::info!(address = %listener.local_addr()?, "API listening");
 
-    axum::serve(listener, corp_travel_api::app())
+    axum::serve(listener, router)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
 
