@@ -2,11 +2,11 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Corp Travel API",
-    "description": "Phase 1 foundation contract for tenancy, identity, RBAC, and principal resolution.",
+    "description": "Phase 1 & Phase 2 corporate travel, policy, expense, support, identity, and ERP API contract.",
     "license": {
       "name": ""
     },
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/health": {
@@ -69,6 +69,282 @@
         }
       }
     },
+    "/v1/duty-of-care/checkins": {
+      "post": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "duty_of_care_checkin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TravelerCheckinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded traveler safety check-in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TravelerCheckinResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/duty-of-care/map": {
+      "get": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "duty_of_care_map",
+        "responses": {
+          "200": {
+            "description": "Live and upcoming Entity traveler locations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DutyOfCarePinDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/erp/export/journals": {
+      "post": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "erp_export_journal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErpExportJournalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Exported Journal to ERP idempotently",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErpExportJournalResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported ERP provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/expenses/mileage": {
+      "post": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "calculate_mileage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MileageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Calculated statutory mileage reimbursement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllowanceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid distance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/expenses/per-diem": {
+      "post": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "calculate_per_diem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerDiemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Calculated statutory per-diem allowance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllowanceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/flights/search": {
+      "post": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "search_flights",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlightSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Normalized flight offers with dynamic price-to-beat cap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlightSearchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hotels/search": {
+      "post": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "search_hotels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HotelSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Normalized hotel offers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HotelOfferDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/principal": {
       "get": {
         "tags": [
@@ -108,10 +384,105 @@
           }
         }
       }
+    },
+    "/v1/scim/v2/Users": {
+      "post": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "scim_provision_user",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Provisioned SCIM user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimUserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/support/tickets": {
+      "post": {
+        "tags": [
+          "phase2"
+        ],
+        "operationId": "create_ticket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportTicketCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created support ticket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AllowanceResponse": {
+        "type": "object",
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
       "DelegationSummary": {
         "type": "object",
         "required": [
@@ -185,6 +556,77 @@
           }
         }
       },
+      "DutyOfCarePinDto": {
+        "type": "object",
+        "required": [
+          "trip_id",
+          "traveler_membership_id",
+          "starts_at",
+          "ends_at"
+        ],
+        "properties": {
+          "city_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "destination_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "traveler_membership_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ErpExportJournalRequest": {
+        "type": "object",
+        "required": [
+          "connection_id",
+          "journal_id",
+          "provider"
+        ],
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "journal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string"
+          }
+        }
+      },
+      "ErpExportJournalResponse": {
+        "type": "object",
+        "required": [
+          "external_document_id"
+        ],
+        "properties": {
+          "external_document_id": {
+            "type": "string"
+          }
+        }
+      },
       "ErrorResponse": {
         "type": "object",
         "required": [
@@ -193,6 +635,107 @@
         "properties": {
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "FlightOfferDto": {
+        "type": "object",
+        "required": [
+          "offer_id",
+          "supplier_code",
+          "carrier_code",
+          "flight_number",
+          "origin",
+          "destination",
+          "departure_at",
+          "arrival_at",
+          "cabin_class",
+          "currency",
+          "total_amount",
+          "policy_status"
+        ],
+        "properties": {
+          "arrival_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cabin_class": {
+            "type": "string"
+          },
+          "carrier_code": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "flight_number": {
+            "type": "string"
+          },
+          "offer_id": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "policy_status": {
+            "type": "string"
+          },
+          "supplier_code": {
+            "type": "string"
+          },
+          "total_amount": {
+            "type": "string"
+          }
+        }
+      },
+      "FlightSearchRequest": {
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "departure_at",
+          "cabin_class"
+        ],
+        "properties": {
+          "cabin_class": {
+            "type": "string"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          }
+        }
+      },
+      "FlightSearchResponse": {
+        "type": "object",
+        "required": [
+          "offers"
+        ],
+        "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlightOfferDto"
+            }
+          },
+          "price_to_beat_cap": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -208,6 +751,116 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "HotelOfferDto": {
+        "type": "object",
+        "required": [
+          "offer_id",
+          "supplier_code",
+          "property_name",
+          "city",
+          "country_code",
+          "nightly_rate",
+          "total_amount",
+          "currency",
+          "corporate_rate",
+          "free_cancellation"
+        ],
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "corporate_rate": {
+            "type": "boolean"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "free_cancellation": {
+            "type": "boolean"
+          },
+          "nightly_rate": {
+            "type": "string"
+          },
+          "offer_id": {
+            "type": "string"
+          },
+          "property_name": {
+            "type": "string"
+          },
+          "supplier_code": {
+            "type": "string"
+          },
+          "total_amount": {
+            "type": "string"
+          }
+        }
+      },
+      "HotelSearchRequest": {
+        "type": "object",
+        "required": [
+          "city",
+          "country_code",
+          "check_in",
+          "check_out"
+        ],
+        "properties": {
+          "check_in": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "city": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          }
+        }
+      },
+      "MileageRequest": {
+        "type": "object",
+        "required": [
+          "jurisdiction",
+          "distance"
+        ],
+        "properties": {
+          "distance": {
+            "type": "string"
+          },
+          "jurisdiction": {
+            "type": "string"
+          }
+        }
+      },
+      "PerDiemRequest": {
+        "type": "object",
+        "required": [
+          "jurisdiction",
+          "full_days",
+          "partial_days"
+        ],
+        "properties": {
+          "full_days": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "jurisdiction": {
+            "type": "string"
+          },
+          "partial_days": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -294,6 +947,131 @@
             "format": "uuid"
           },
           "scope": {
+            "type": "string"
+          }
+        }
+      },
+      "ScimUserRequest": {
+        "type": "object",
+        "required": [
+          "external_subject",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "display_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "external_subject": {
+            "type": "string"
+          }
+        }
+      },
+      "ScimUserResponse": {
+        "type": "object",
+        "required": [
+          "person_id",
+          "membership_id",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "membership_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SupportTicketCreateRequest": {
+        "type": "object",
+        "required": [
+          "priority",
+          "subject",
+          "message"
+        ],
+        "properties": {
+          "booking_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "SupportTicketResponse": {
+        "type": "object",
+        "required": [
+          "ticket_id",
+          "status",
+          "priority",
+          "subject"
+        ],
+        "properties": {
+          "priority": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ticket_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TravelerCheckinRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "TravelerCheckinResponse": {
+        "type": "object",
+        "required": [
+          "checkin_id",
+          "status"
+        ],
+        "properties": {
+          "checkin_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
             "type": "string"
           }
         }

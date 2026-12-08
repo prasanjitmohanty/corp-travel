@@ -226,16 +226,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
+name = "corp-travel-accounting"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "corp-travel-domain",
+ "corp-travel-ledger",
+ "corp-travel-persistence",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "corp-travel-api"
 version = "0.1.0"
 dependencies = [
  "axum",
  "chrono",
+ "corp-travel-accounting",
  "corp-travel-api-contract",
  "corp-travel-authz",
  "corp-travel-domain",
+ "corp-travel-expense",
+ "corp-travel-identity",
  "corp-travel-persistence",
+ "corp-travel-policy",
+ "corp-travel-support",
+ "corp-travel-travel",
  "jsonwebtoken",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sqlx",
@@ -280,6 +305,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "corp-travel-expense"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "corp-travel-domain",
+ "corp-travel-persistence",
+ "hex",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "corp-travel-identity"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "corp-travel-domain",
+ "corp-travel-persistence",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "corp-travel-ledger"
 version = "0.1.0"
 dependencies = [
@@ -304,6 +363,56 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "corp-travel-domain",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "corp-travel-policy"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "corp-travel-domain",
+ "corp-travel-persistence",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "corp-travel-support"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "corp-travel-domain",
+ "corp-travel-persistence",
+ "serde",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "corp-travel-travel"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "corp-travel-authz",
+ "corp-travel-domain",
+ "corp-travel-persistence",
+ "corp-travel-policy",
+ "rust_decimal",
+ "rust_decimal_macros",
  "serde",
  "serde_json",
  "sqlx",

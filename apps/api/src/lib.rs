@@ -57,7 +57,7 @@ pub fn app() -> Router {
         .route("/openapi.json", get(routes::openapi::openapi_json))
 }
 
-/// Full Phase 1 router backed by PostgreSQL with RLS-scoped principal resolution.
+/// Full Phase 1 & Phase 2 router backed by PostgreSQL with RLS-scoped routes.
 pub fn app_with_state(pool: PgPool, config: ApiConfig) -> Router {
     let state = AppState { pool, config };
     Router::new()
@@ -65,6 +65,33 @@ pub fn app_with_state(pool: PgPool, config: ApiConfig) -> Router {
         .route("/openapi.json", get(routes::openapi::openapi_json))
         .route("/v1/principal", get(routes::principal::get_principal))
         .route("/v1/dev/tokens", post(routes::principal::issue_dev_token))
+        .route("/v1/flights/search", post(routes::phase2::search_flights))
+        .route("/v1/hotels/search", post(routes::phase2::search_hotels))
+        .route(
+            "/v1/expenses/per-diem",
+            post(routes::phase2::calculate_per_diem),
+        )
+        .route(
+            "/v1/expenses/mileage",
+            post(routes::phase2::calculate_mileage),
+        )
+        .route("/v1/support/tickets", post(routes::phase2::create_ticket))
+        .route(
+            "/v1/duty-of-care/map",
+            get(routes::phase2::duty_of_care_map),
+        )
+        .route(
+            "/v1/duty-of-care/checkins",
+            post(routes::phase2::duty_of_care_checkin),
+        )
+        .route(
+            "/v1/scim/v2/Users",
+            post(routes::phase2::scim_provision_user),
+        )
+        .route(
+            "/v1/erp/export/journals",
+            post(routes::phase2::erp_export_journal),
+        )
         .with_state(state)
 }
 

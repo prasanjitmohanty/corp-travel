@@ -6,6 +6,12 @@ members = [
   "crates/authz",
   "crates/ledger",
   "crates/api-client",
+  "crates/identity",
+  "crates/policy",
+  "crates/travel",
+  "crates/expense",
+  "crates/accounting",
+  "crates/support",
 ]
 resolver = "3"
 
@@ -35,4 +41,11 @@ uuid = { version = "1", features = ["v7", "serde"] }
 corp-travel-domain = { path = "crates/domain" }
 corp-travel-persistence = { path = "crates/persistence" }
 corp-travel-authz = { path = "crates/authz" }
+corp-travel-ledger = { path = "crates/ledger" }
 corp-travel-api-contract = { path = "crates/api-client" }
+corp-travel-identity = { path = "crates/identity" }
+corp-travel-policy = { path = "crates/policy" }
+corp-travel-travel = { path = "crates/travel" }
+corp-travel-expense = { path = "crates/expense" }
+corp-travel-accounting = { path = "crates/accounting" }
+corp-travel-support = { path = "crates/support" }

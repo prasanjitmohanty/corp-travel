@@ -18,11 +18,44 @@ use uuid::Uuid;
 use crate::AppState;
 
 #[derive(Debug, Serialize, Deserialize)]
-struct DevTokenClaims {
-    tenant_id: Uuid,
-    entity_id: Option<Uuid>,
-    membership_id: Uuid,
-    exp: usize,
+pub(crate) struct DevTokenClaims {
+    pub tenant_id: Uuid,
+    pub entity_id: Option<Uuid>,
+    pub membership_id: Uuid,
+    pub exp: usize,
+}
+
+pub(crate) fn decode_bearer_claims(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<DevTokenClaims, (StatusCode, Json<ErrorResponse>)> {
+    let bearer = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| {
+            (
+                StatusCode::UNAUTHORIZED,
+                Json(ErrorResponse {
+                    error: "missing bearer token".to_owned(),
+                }),
+            )
+        })?;
+
+    decode::<DevTokenClaims>(
+        bearer,
+        &DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
+        &Validation::default(),
+    )
+    .map(|data| data.claims)
+    .map_err(|_| {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(ErrorResponse {
+                error: "invalid bearer token".to_owned(),
+            }),
+        )
+    })
 }
 
 #[utoipa::path(
@@ -113,34 +146,7 @@ pub async fn get_principal(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<PrincipalResponse>, (StatusCode, Json<ErrorResponse>)> {
-    let bearer = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .ok_or_else(|| {
-            (
-                StatusCode::UNAUTHORIZED,
-                Json(ErrorResponse {
-                    error: "missing bearer token".to_owned(),
-                }),
-            )
-        })?;
-
-    let token_data = decode::<DevTokenClaims>(
-        bearer,
-        &DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| {
-        (
-            StatusCode::UNAUTHORIZED,
-            Json(ErrorResponse {
-                error: "invalid bearer token".to_owned(),
-            }),
-        )
-    })?;
-
-    let claims = token_data.claims;
+    let claims = decode_bearer_claims(&state, &headers)?;
     let tenant_id = TenantId::from_uuid(claims.tenant_id);
     let entity_id = claims.entity_id.map(EntityId::from_uuid);
     let membership_id = MembershipId::from_uuid(claims.membership_id);

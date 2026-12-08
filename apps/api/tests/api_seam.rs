@@ -3,7 +3,11 @@ use axum::{
     http::{Request, StatusCode, header},
 };
 use corp_travel_api::{ApiConfig, app_with_state};
-use corp_travel_api_contract::{DevTokenRequest, DevTokenResponse, PrincipalResponse};
+use corp_travel_api_contract::{
+    AllowanceResponse, DevTokenRequest, DevTokenResponse, FlightSearchRequest,
+    FlightSearchResponse, PrincipalResponse, SupportTicketCreateRequest, SupportTicketResponse,
+    TravelerCheckinRequest, TravelerCheckinResponse,
+};
 use corp_travel_domain::{EntityId, MembershipId, PersonId, TenantId};
 use corp_travel_persistence::run_migrations;
 use sqlx::{PgPool, postgres::PgPoolOptions};
@@ -202,4 +206,132 @@ async fn dev_token_and_principal_resolution_work_and_prod_disables_dev_tokens() 
         .await
         .unwrap();
     assert_eq!(prod_res.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn phase2_travel_expense_support_and_duty_of_care_routes_work() {
+    let (pool, tenant_id, entity_id, _, membership_id) = setup_api_db().await;
+
+    let router = app_with_state(pool.clone(), ApiConfig::dev_for_tests());
+    let token_res = router
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/dev/tokens")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&DevTokenRequest {
+                        tenant_id: tenant_id.as_uuid(),
+                        entity_id: Some(entity_id.as_uuid()),
+                        membership_id: membership_id.as_uuid(),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let issued: DevTokenResponse =
+        serde_json::from_slice(&to_bytes(token_res.into_body(), 64 * 1024).await.unwrap()).unwrap();
+    let auth = format!("Bearer {}", issued.access_token);
+
+    // 1. Flight search returns offers + dynamic price-to-beat cap
+    let flight_res = app_with_state(pool.clone(), ApiConfig::dev_for_tests())
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/flights/search")
+                .header(header::AUTHORIZATION, &auth)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&FlightSearchRequest {
+                        origin: "JFK".into(),
+                        destination: "LHR".into(),
+                        departure_at: chrono::Utc::now() + chrono::Duration::days(10),
+                        cabin_class: "economy".into(),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(flight_res.status(), StatusCode::OK);
+    let flights: FlightSearchResponse =
+        serde_json::from_slice(&to_bytes(flight_res.into_body(), 64 * 1024).await.unwrap())
+            .unwrap();
+    assert_eq!(flights.offers.len(), 3);
+    assert!(flights.price_to_beat_cap.is_some());
+
+    // 2. Statutory per-diem calculation
+    let pd_res = app_with_state(pool.clone(), ApiConfig::dev_for_tests())
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/expenses/per-diem")
+                .header(header::AUTHORIZATION, &auth)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    r#"{"jurisdiction":"DE","full_days":2,"partial_days":1}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pd_res.status(), StatusCode::OK);
+    let allowance: AllowanceResponse =
+        serde_json::from_slice(&to_bytes(pd_res.into_body(), 64 * 1024).await.unwrap()).unwrap();
+    assert_eq!(allowance.currency, "EUR");
+    assert_eq!(allowance.amount, "70.00");
+
+    // 3. Support ticket & Duty of Care check-in
+    let ticket_res = app_with_state(pool.clone(), ApiConfig::dev_for_tests())
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/support/tickets")
+                .header(header::AUTHORIZATION, &auth)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&SupportTicketCreateRequest {
+                        booking_id: None,
+                        priority: "urgent".into(),
+                        subject: "Flight delayed".into(),
+                        message: "Please rebook me".into(),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ticket_res.status(), StatusCode::OK);
+    let ticket: SupportTicketResponse =
+        serde_json::from_slice(&to_bytes(ticket_res.into_body(), 64 * 1024).await.unwrap())
+            .unwrap();
+    assert_eq!(ticket.status, "open");
+
+    let checkin_res = app_with_state(pool, ApiConfig::dev_for_tests())
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/duty-of-care/checkins")
+                .header(header::AUTHORIZATION, &auth)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::to_vec(&TravelerCheckinRequest {
+                        status: "safe".into(),
+                        note: Some("Arrived at hotel".into()),
+                    })
+                    .unwrap(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(checkin_res.status(), StatusCode::OK);
+    let checkin: TravelerCheckinResponse =
+        serde_json::from_slice(&to_bytes(checkin_res.into_body(), 64 * 1024).await.unwrap())
+            .unwrap();
+    assert_eq!(checkin.status, "safe");
 }
